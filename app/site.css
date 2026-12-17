@@ -1,0 +1,12 @@
+:root { font: 16px/1.6 system-ui, sans-serif; background: #f7f4eb; color: #27251c; }
+body { margin: 0; }
+a { color: #67431e; }
+.events, .domain-account { max-width: 66rem; margin: auto; padding: 2rem 5vw; }
+.events nav { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: baseline; }
+.events nav strong { margin-right: auto; }
+h1 { font-size: clamp(2rem, 6vw, 4rem); line-height: 1.05; }
+.events-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+.events-grid article { border: 1px solid #baa77e; padding: 1.25rem; }
+.domain-account form, .domain-account label { display: grid; gap: .5rem; margin: 1rem 0; max-width: 44rem; }
+.domain-account :is(input, textarea, button) { padding: .65rem; font: inherit; }
+.domain-account button { justify-self: start; }
