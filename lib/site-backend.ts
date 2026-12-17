@@ -130,3 +130,30 @@ export async function setAccountSuspended(email: string, suspended: boolean) {
   if (suspended && result.matchedCount) await db.collection<Session>('site_sessions').deleteMany({email});
   return result.matchedCount > 0;
 }
+
+type WorkRecord = {
+  _id: string;
+  owner: string;
+  title: string;
+  detail: string;
+  status: "Submitted" | "Reviewed";
+  createdAt: Date;
+};
+
+export async function appendRecord(owner: string, title: string, detail: string) {
+  const items = (await database()).collection<WorkRecord>("site_records");
+  await items.insertOne({ _id: randomBytes(16).toString("hex"), owner, title, detail,
+    status: "Submitted", createdAt: new Date() });
+}
+
+export async function readRecords(owner: string, admin: boolean) {
+  const items = (await database()).collection<WorkRecord>("site_records");
+  const records = await items.find(admin ? {} : { owner }).sort({ createdAt: -1 }).limit(100).toArray();
+  return records.map(({ _id, ...record }) => ({ id: _id, ...record }));
+}
+
+export async function markReviewed(id: string) {
+  const items = (await database()).collection<WorkRecord>("site_records");
+  const result = await items.updateOne({ _id: id }, { $set: { status: "Reviewed" } });
+  return result.matchedCount > 0;
+}

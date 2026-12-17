@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticate, endSession, getAnnouncement, listAccounts, register, saveAnnouncement, setAccountSuspended, sessionUser, startSession } from '@/lib/site-backend';
+import { appendRecord, readRecords, markReviewed, authenticate, endSession, getAnnouncement, listAccounts, register, saveAnnouncement, setAccountSuspended, sessionUser, startSession } from '@/lib/site-backend';
 
 export const runtime = 'nodejs';
 const cookie = 'domain_session_micronanofabsoft_net';
@@ -20,6 +20,11 @@ function sameOrigin(request: NextRequest) {
 export async function GET(request: NextRequest, context: Params) {
   const {operation} = await context.params;
   try {
+    if (operation === 'records') {
+      const member = await sessionUser(request.cookies.get(cookie)?.value);
+      if (!member) return response({error: 'Sign in to view records.'}, 401);
+      return response({records: await readRecords(member.email, member.isAdmin)});
+    }
     if (operation === 'users') {
       if ((await sessionUser(request.cookies.get(cookie)?.value))?.role !== 'admin') return response({error: 'Administrator access required.'}, 403);
       const after = request.nextUrl.searchParams.get('after') ?? '';
@@ -47,6 +52,24 @@ export async function POST(request: NextRequest, context: Params) {
     }
     const input = await request.json().catch(() => null);
     if (!input || typeof input !== 'object') return response({error: 'Invalid request.'}, 400);
+    if (operation === 'records' || operation === 'review-record') {
+      const member = await sessionUser(token);
+      if (!member) return response({error: 'Sign in to update records.'}, 401);
+      if (operation === 'review-record') {
+        if (!member.isAdmin) return response({error: 'Administrator access required.'}, 403);
+        if (typeof input.id !== 'string' || !/^[a-f0-9]{32}$/.test(input.id)) {
+          return response({error: 'Invalid record.'}, 400);
+        }
+        return (await markReviewed(input.id)) ? response({ok: true}) : response({error: 'Record not found.'}, 404);
+      }
+      const title = typeof input.title === 'string' ? input.title.trim() : '';
+      const detail = typeof input.detail === 'string' ? input.detail.trim() : '';
+      if (!title || title.length > 120 || !detail || detail.length > 2000) {
+        return response({error: 'Enter a title and details within the field limits.'}, 400);
+      }
+      await appendRecord(member.email, title, detail);
+      return response({ok: true}, 201);
+    }
     if (operation === 'users') {
       if ((await sessionUser(token))?.role !== 'admin') return response({error: 'Administrator access required.'}, 403);
       if (typeof input.email !== 'string' || input.email.length > 254 || typeof input.suspended !== 'boolean') return response({error: 'Invalid account update.'}, 400);
